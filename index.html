@@ -469,11 +469,12 @@ function loadMid(){const d=SAVE.mid;if(!d){newNight(1);return;}newNight(d.night)
 function stopLoops(){setT(AU.fan,0,.1);setT(AU.camSt.g,0,.02);setT(AU.hiss.g,0,.05);setT(AU.radio.g,0,.05);setT(AU.mbox,0,.05);setT(AU.breath,0,.1);stopWeasel();ttsStop();}
 
 // ---------- 조작 ----------
-function toggleCam(){if(!G)return;if(G.mask){G.maskQ=false;G.mask=false;SFX.maskOff();G.camQ=true;return;}if(G.maskA>.05){G.camQ=true;return;}G.camQ=false;SFX.clack();G.cam=!G.cam;
+function toggleCam(){if(!G)return;if(maskLocked()){G.lockMsg=1.2;return;}if(G.mask){G.maskQ=false;G.mask=false;SFX.maskOff();G.camQ=true;return;}if(G.maskA>.05){G.camQ=true;return;}G.camQ=false;SFX.clack();G.cam=!G.cam;
   if(G.cam){SFX.camUp();G.swT=.3;if(G.inMon)G.inMon.cam=0;}
   else{SFX.camDown();if(G.mangle&&Math.random()<.4)G.mAtk=.5;if(G.inMon){G.flk=Math.max(G.flk,.8);SFX.flick();}
     if(!G.gold&&G.goldCD<=0&&G.night>=2){const p=[0,.0015,.0015,.008,.008,gt()<HOUR*2?.06:.02,.01][G.night-1];if(Math.random()<p){G.gold={t:1.05};G.goldCD=60;SFX.goldIn();}}}}
-function toggleMask(){if(!G)return;if(G.cam){G.cam=false;SFX.clack();SFX.camDown();if(G.mangle&&Math.random()<.4)G.mAtk=.5;if(G.inMon){G.flk=Math.max(G.flk,.8);SFX.flick();}G.maskQ=true;return;}if(G.camA>.05){G.maskQ=!G.maskQ;return;}G.maskQ=false;G.mask=!G.mask;G.mask?SFX.maskOn():SFX.maskOff();}
+const maskLocked=()=>G&&G.mask&&G.inMon&&G.inMon.masked;
+function toggleMask(){if(!G)return;if(maskLocked()){G.lockMsg=1.2;return;}if(G.cam){G.cam=false;SFX.clack();SFX.camDown();if(G.mangle&&Math.random()<.4)G.mAtk=.5;if(G.inMon){G.flk=Math.max(G.flk,.8);SFX.flick();}G.maskQ=true;return;}if(G.camA>.05){G.maskQ=!G.maskQ;return;}G.maskQ=false;G.mask=!G.mask;G.mask?SFX.maskOn():SFX.maskOff();}
 function selectCam(id){if(id===G.curCam){SFX.clack();return;}G.curCam=id;G.swT=.35;SFX.clack();SFX.camSwitch();}
 function forceCamDown(){if(!G.cam)return;G.cam=false;SFX.camDown();SFX.bang(0);G.flk=1;}
 const keyHeld=(...ks)=>ks.some(k=>KEYS[k]||KEYS[k.toUpperCase()]);
@@ -546,7 +547,7 @@ function updatePlay(dt){
   // 화면 돌리기
   if(!G.cam||G.camA<1){if(G.yawTo!=null){G.yaw=appr(G.yaw,G.yawTo,dt*1.6);if(G.yaw===G.yawTo)G.yawTo=null;}
     const e=M.x,z=W*.2;if(!M.touch&&!G.mask&&M.y<620){if(e<z)G.yaw-=(1-e/z)*2.8*dt;else if(e>W-z)G.yaw+=((e-(W-z))/z)*2.8*dt;}
-    if(M.touch&&M.down&&!G.hold&&!G.mask&&M.y>60&&M.y<640){if(M.x<W*.25)G.yaw-=.9*dt;else if(M.x>W*.75)G.yaw+=.9*dt;}
+    if(M.touch&&M.down&&!G.hold&&!G.mask&&M.y>60&&M.y<640){if(M.x<W*.25)G.yaw-=2*dt;else if(M.x>W*.75)G.yaw+=2*dt;}
     if(KEYS.ArrowLeft||KEYS.a||KEYS.A)G.yaw-=2.4*dt;if(KEYS.ArrowRight||KEYS.d||KEYS.D)G.yaw+=2.4*dt;G.yaw=clamp(G.yaw,-.55,.55);}
   G.camA=appr(G.camA,G.cam?1:0,dt*5.5);G.maskA=appr(G.maskA,G.mask?1:0,dt*6.5);
   if(G.maskQ&&!G.cam&&G.camA<.12){G.maskQ=false;G.mask=true;SFX.maskOn();}if(G.camQ&&!G.mask&&G.maskA<.1){G.camQ=false;toggleCam();}G.swT=Math.max(0,G.swT-dt);G.flk=Math.max(0,G.flk-dt);
@@ -1128,6 +1129,7 @@ function drawHUD(){const h=Math.floor(gt()/HOUR);txt(`${h===0?12:h} AM`,W-40,72,
       const words=s2.split(' ');let line='',y=H-170;for(const w2 of words){if(ctx.measureText(line+w2).width>W-480){txt(line,240,y,19,'#ddd');line='';y+=26;}line+=w2+' ';}txt(line,240,y,19,'#ddd');}
     btn(40,140,200,40,'전화 끊기',()=>endCall(),22,'#c99');}
   btn(W/2-60,14,130,36,'일시정지',pause,18,'#666');
+  if(G.lockMsg>0){G.lockMsg-=S.dt;txt('지금 벗으면 들켜요! 나갈 때까지 가면을 쓰고 있어야 해요',W/2,620,20,'#e8a060','center');}
   if(MOBILE&&!G.cam){rbtn(80,470,46,'불',G.ventL==='L','#fff6d0',null,'LV');rbtn(W-80,470,46,'불',G.ventL==='R','#fff6d0',null,'RV');rbtn(W/2,590,52,'손전등',G.hallL,'#fff6d0',null,'hall');}
   if(!MOBILE&&!G.cam&&G.maskA<.3){[-1,1].forEach(s=>{const p=ventBtnPos(s);if(!p)return;const id=s<0?'LV':'RV',on=G.ventL===(s<0?'L':'R');
       ctx.fillStyle=on?'#fff6d0':'rgba(30,30,30,.85)';ctx.fillRect(p[0]-34,p[1]-22,68,44);ctx.strokeStyle=on?'#fff':'#888';ctx.lineWidth=2;ctx.strokeRect(p[0]-34,p[1]-22,68,44);txt('불',p[0],p[1]+8,22,on?'#111':'#ddd','center');holdZone(p[0]-40,p[1]-28,80,56,id);});
